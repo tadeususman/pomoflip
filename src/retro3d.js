@@ -357,9 +357,24 @@ async function create(container, opts = {}) {
     kick();
   }
   const ro = new ResizeObserver(layout); ro.observe(container);
-  window.addEventListener('pointermove', e => {
-    tgtY = ((e.clientX / innerWidth) - 0.5) * 2 * 0.28; tgtX = ((e.clientY / innerHeight) - 0.5) * 2 * 0.1; kick();
+  /* putar dengan drag / tahan (mouse & sentuh); lepas = kembali menghadap depan */
+  const UI = 'button,a,input,label,dialog,select,textarea,header,footer,.controls,.side';
+  let drag = null; const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  window.addEventListener('pointerdown', e => {
+    if (!visible || !container.clientWidth) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest && e.target.closest(UI)) return;
+    drag = { x: e.clientX, y: e.clientY, ry: tgtY, rx: tgtX };
+    document.body.classList.add('dragging3d');
   }, { passive: true });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    tgtY = clamp(drag.ry + (e.clientX - drag.x) * 0.008, 0.9);
+    tgtX = clamp(drag.rx + (e.clientY - drag.y) * 0.008, 0.5);
+    kick();
+  }, { passive: true });
+  const release = () => { if (!drag) return; drag = null; tgtX = tgtY = 0; document.body.classList.remove('dragging3d'); kick(); };
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => window.addEventListener(ev, release));
 
   const ctl = {
     setState(s) {
