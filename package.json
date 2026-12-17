@@ -1,0 +1,12 @@
+{
+  "name": "pomoflip",
+  "private": true,
+  "description": "Pomodoro Flip — flip clock pomodoro PWA by Sonade",
+  "scripts": {
+    "build:3d": "esbuild src/retro3d.js --bundle --minify --format=iife --global-name=Retro3D --legal-comments=none --outfile=retro3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

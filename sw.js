@@ -1,5 +1,5 @@
 // Ubah VERSION setiap kali index.html diperbarui agar cache lama diganti.
-const VERSION = 'pomoflip-v5';
+const VERSION = 'pomoflip-v6';
 const ASSETS = [
   './',
   'index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',
+  'retro3d.js',
   'images/sonade-white.png',
   'images/sonade-peach.png'
 ];
