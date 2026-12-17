@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro Flip</title>
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Pomodoro Flip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  @font-face { font-family: 'Oswald'; font-weight: 600; font-style: normal; font-display: swap; src: url('fonts/oswald-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Oswald'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/oswald-latin-700-normal.woff2') format('woff2'); }
+  :root {
+    --bh: min(34vh, 25vw);          /* tinggi kartu besar */
+    --bw: calc(var(--bh) * 1.22);   /* lebar kartu besar */
+    --bg: #111;
+    --card-top: #232323;
+    --card-bottom: #1c1c1c;
+    --digit: #bdbdbd;
+    --muted: #7d7d7d;
+    --font: 'Oswald', 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--digit);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    overflow: hidden; user-select: none;
+  }
+
+  /* progress tipis di atas */
+  .progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: #cfcfcf; opacity: .55; transition: width .4s linear; }
+
+  header { padding-top: 22px; text-align: center; }
+  .brand { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 22px; color: #e6e6e6; letter-spacing: .02em; }
+  .tabs { display: flex; gap: 6px; margin-top: 14px; justify-content: center; flex-wrap: wrap; }
+  .tabs button {
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; letter-spacing: .04em; transition: color .2s, background .2s;
+  }
+  .tabs button:hover { color: #ddd; }
+  .tabs button.active { color: #fff; background: #242424; }
+
+  /* ===== flip clock ===== */
+  .clock { display: flex; align-items: flex-end; gap: calc(var(--bh) * .08); }
+  .card {
+    --h: var(--bh); --w: var(--bw);
+    position: relative; width: var(--w); height: var(--h);
+    perspective: calc(var(--h) * 5);
+    border-radius: calc(var(--h) * .055);
+    filter: drop-shadow(0 calc(var(--h) * .04) calc(var(--h) * .06) rgba(0,0,0,.55));
+  }
+  .card.small { --h: calc(var(--bh) * .36); --w: calc(var(--bw) * .36); }
+  .half, .leaf { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; }
+  .top, .front { top: 0; background: linear-gradient(#262626, var(--card-top)); border-radius: calc(var(--h) * .055) calc(var(--h) * .055) 0 0; }
+  .bottom, .back { top: 50%; background: linear-gradient(var(--card-bottom), #191919); border-radius: 0 0 calc(var(--h) * .055) calc(var(--h) * .055); }
+  .d {
+    position: absolute; left: 0; right: 0; height: 200%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font); font-weight: 700; font-size: calc(var(--h) * .84); line-height: 1;
+    letter-spacing: -.01em; color: var(--digit);
+    padding-top: calc(var(--h) * .02);
+  }
+  .top .d, .front .d { top: 0; }
+  .bottom .d, .back .d { top: -100%; }
+  .front { transform-origin: 50% 100%; z-index: 3; backface-visibility: hidden; }
+  .back  { transform-origin: 50% 0;    z-index: 3; backface-visibility: hidden; transform: rotateX(90deg); }
+  .tick .front { animation: fFront .26s ease-in forwards; }
+  .tick .back  { animation: fBack  .26s .26s ease-out forwards; }
+  @keyframes fFront { from { transform: rotateX(0);      filter: brightness(1); } to { transform: rotateX(-90deg); filter: brightness(.55); } }
+  @keyframes fBack  { from { transform: rotateX(90deg);  filter: brightness(.55); } to { transform: rotateX(0);     filter: brightness(1); } }
+
+  /* garis tengah */
+  .card::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(2px, calc(var(--h) * .012));
+    transform: translateY(-50%); background: #050505; z-index: 5;
+    box-shadow: 0 1px 0 rgba(255,255,255,.05);
+  }
+  .label {
+    position: absolute; left: calc(var(--h) * .07); bottom: calc(var(--h) * .06); z-index: 6;
+    font-family: var(--font); font-weight: 600; font-size: calc(var(--h) * .085);
+    color: #8a8a8a; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .card.small .label { font-size: calc(var(--h) * .13); left: calc(var(--h) * .1); bottom: calc(var(--h) * .08); }
+  .card.small .d { font-size: calc(var(--h) * .74); }
+
+  /* ===== kontrol ===== */
+  .controls { display: flex; gap: 18px; align-items: center; }
+  .ctl {
+    width: 46px; height: 46px; border-radius: 50%; background: none; color: #e8e8e8;
+    border: 1.5px solid #cfcfcf; cursor: pointer; display: grid; place-items: center;
+    transition: background .2s, transform .1s, opacity .2s; opacity: .9;
+  }
+  .ctl:hover { background: rgba(255,255,255,.08); opacity: 1; }
+  .ctl:active { transform: scale(.94); }
+  .ctl.main { width: 62px; height: 62px; }
+  .ctl svg { width: 45%; height: 45%; fill: currentColor; }
+  .ctl.main svg { width: 40%; height: 40%; }
+  body.clockmode .ctl.timer-only { visibility: hidden; }
+
+  footer { padding-bottom: 20px; text-align: center; font-size: 12px; color: #8a8a8a; line-height: 1.9; }
+  footer b { color: #d8d8d8; font-weight: 600; }
+  footer a, footer button { color: #8a8a8a; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: none; }
+  footer a:hover, footer button:hover { color: #ddd; }
+  .hint { opacity: .6; font-size: 11px; }
+
+  /* tombol ikon samping */
+  .side { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
+  .side button { width: 28px; height: 28px; border-radius: 50%; background: none; border: 1.5px solid #cfcfcf; color: #e8e8e8; cursor: pointer; display: grid; place-items: center; opacity: .8; }
+  .side button:hover { opacity: 1; background: rgba(255,255,255,.08); }
+  .side svg { width: 14px; height: 14px; fill: currentColor; }
+
+  header, .controls, footer, .side { transition: opacity .8s ease; }
+  body.idle header, body.idle .controls, body.idle footer, body.idle .side { opacity: 0; }
+  body.idle { cursor: none; }
+
+  .field { margin-bottom: 14px; }
+  .fl { font-size: 12px; color: #8a8a8a; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { background: #111; color: #cfcfcf; border: 1px solid #333; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chips button:hover { border-color: #666; }
+  .chips button.on { background: #e6e6e6; color: #111; border-color: #e6e6e6; }
+  .sum { font-size: 12px; color: #8a8a8a; margin-top: 10px; }
+  dialog { max-height: 94vh; overflow: auto; }
+  dialog { margin: auto; background: #1b1b1b; color: #ddd; border: 1px solid #333; border-radius: 14px; padding: 22px 24px; width: min(340px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { font-size: 15px; font-weight: 600; margin-bottom: 14px; color: #fff; }
+  dialog label { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 7px 0; }
+  dialog input[type=number] { width: 64px; background: #111; color: #eee; border: 1px solid #3a3a3a; border-radius: 8px; padding: 6px 8px; font: inherit; text-align: center; }
+  dialog .row-end { display: flex; justify-content: flex-end; margin-top: 14px; }
+  dialog .row-end button { background: #e6e6e6; color: #111; border: 0; border-radius: 8px; padding: 7px 16px; font: inherit; font-size: 13px; cursor: pointer; }
+
+  @media (max-width: 640px) {
+    :root { --bh: min(24vh, 36vw); }
+    .clock { flex-direction: column; align-items: center; }
+    .side { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<header>
+  <div class="brand">pomo.</div>
+  <nav class="tabs" id="tabs">
+    <button data-mode="focus" class="active">Fokus</button>
+    <button data-mode="short">Istirahat</button>
+    <button data-mode="long">Istirahat panjang</button>
+    <button data-mode="clock">Jam</button>
+  </nav>
+</header>
+
+<main class="clock" id="clock">
+  <div class="card" id="c1"></div>
+  <div class="card" id="c2"></div>
+  <div class="card small" id="c3"></div>
+</main>
+
+<div class="controls">
+  <button class="ctl timer-only" id="reset" title="Reset (R)" aria-label="Reset">
+    <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6.5 12 11V8a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z"/></svg>
+  </button>
+  <button class="ctl main timer-only" id="toggle" title="Mulai / Jeda (Spasi)" aria-label="Mulai">
+    <svg viewBox="0 0 24 24" id="toggleIcon"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+  <button class="ctl timer-only" id="skip" title="Lewati (S)" aria-label="Lewati">
+    <svg viewBox="0 0 24 24"><path d="M6 5v14l9-7zm10 0h2v14h-2z"/></svg>
+  </button>
+</div>
+
+<footer>
+  <div id="statusLine"><b>Fokus</b> · 0 sesi hari ini</div>
+  <div>
+    <button id="fs">fullscreen</button> · <button id="openSettings">atur sesi</button>
+  </div>
+  <div class="hint">Spasi mulai/jeda · R reset · S lewati · F fullscreen · 1–4 ganti mode</div>
+</footer>
+
+<div class="side">
+  <button id="soundBtn" title="Suara on/off" aria-label="Suara">
+    <svg viewBox="0 0 24 24" id="soundIcon"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+  </button>
+</div>
+
+<dialog id="dlg">
+  <h2>Atur sesi pomodoro</h2>
+  <div class="field">
+    <div class="fl">Preset</div>
+    <div class="chips presets">
+      <button data-preset="classic">Klasik 25/5</button>
+      <button data-preset="deep">Fokus dalam 50/10</button>
+      <button data-preset="light">Ringan 15/3</button>
+    </div>
+  </div>
+  <div class="field">
+    <div class="fl">Jumlah sesi fokus</div>
+    <div class="chips" data-key="total"><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button></div>
+  </div>
+  <div class="field">
+    <div class="fl">Durasi tiap sesi (menit) <input type="number" id="n_focus" min="1" max="180"></div>
+    <div class="chips" data-key="focus"><button data-v="15">15</button><button data-v="25">25</button><button data-v="45">45</button><button data-v="50">50</button></div>
+  </div>
+  <div class="field">
+    <div class="fl">Istirahat pendek (menit) <input type="number" id="n_short" min="1" max="60"></div>
+    <div class="chips" data-key="short"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div>
+  </div>
+  <div class="field">
+    <div class="fl">Istirahat panjang (menit) <input type="number" id="n_long" min="1" max="120"></div>
+    <div class="chips" data-key="long"><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button><button data-v="30">30</button></div>
+  </div>
+  <div class="field">
+    <div class="fl">Istirahat panjang setiap … sesi</div>
+    <div class="chips" data-key="longEvery"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
+  </div>
+  <label>Lanjut otomatis ke sesi berikutnya <input type="checkbox" id="sAuto"></label>
+  <div class="sum" id="sum"></div>
+  <div class="row-end"><button id="saveSettings">Mulai</button></div>
+</dialog>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const pad = n => String(n).padStart(2, '0');
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  /* ---------- Flip card ---------- */
+  class Flip {
+    constructor(el) {
+      this.el = el; this.v = null; this.busy = false; this.t = null;
+      el.innerHTML =
+        '<div class="half top"><div class="d"></div></div>' +
+        '<div class="half bottom"><div class="d"></div></div>' +
+        '<div class="leaf front"><div class="d"></div></div>' +
+        '<div class="leaf back"><div class="d"></div></div>' +
+        '<span class="label"></span>';
+      const d = el.querySelectorAll('.d');
+      [this.dt, this.db, this.df, this.dk] = d;
+      this.lab = el.querySelector('.label');
+    }
+    all(v) { this.dt.textContent = this.db.textContent = this.df.textContent = this.dk.textContent = v; }
+    finish() {
+      clearTimeout(this.t);
+      this.el.classList.remove('tick');
+      this.all(this.v);
+      this.busy = false;
+    }
+    set(v) {
+      v = String(v);
+      if (v === this.v) return;
+      if (this.v === null) { this.v = v; this.all(v); return; }
+      if (this.busy) this.finish();
+      const old = this.v; this.v = v;
+      this.dt.textContent = v;      // setengah atas (baru) — terlihat saat daun jatuh
+      this.db.textContent = old;    // setengah bawah (lama) — sampai daun belakang mendarat
+      this.df.textContent = old;    // daun depan (lama)
+      this.dk.textContent = v;      // daun belakang (baru)
+      void this.el.offsetWidth;
+      this.el.classList.add('tick');
+      this.busy = true;
+      this.t = setTimeout(() => this.finish(), 560);
+    }
+    label(t) { if (this.lab.textContent !== t) this.lab.textContent = t; }
+  }
+
+  const c1 = new Flip($('#c1')), c2 = new Flip($('#c2')), c3 = new Flip($('#c3'));
+
+  /* ---------- State ---------- */
+  const defaults = { total: 4, focus: 25, short: 5, long: 15, longEvery: 4, auto: false, sound: true, setup: false };
+  const cfg = Object.assign({}, defaults, store.get('pomoflip.cfg', {}));
+  let cur = 1;                         // sesi fokus ke-berapa sekarang
+  let doneAll = false;                 // semua sesi selesai
+  let mode = 'focus';
+  let running = false, endAt = 0, remaining = cfg.focus * 60000;
+
+  const names = { focus: 'Fokus', short: 'Istirahat', long: 'Istirahat panjang', clock: 'Jam' };
+  const totalMs = m => cfg[m] * 60000;
+
+  /* ---------- Suara & notifikasi ---------- */
+  let actx;
+  function beep() {
+    if (!cfg.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      [0, .25, .5].forEach((t, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'sine'; o.frequency.value = i === 2 ? 880 : 660;
+        g.gain.setValueAtTime(0, actx.currentTime + t);
+        g.gain.linearRampToValueAtTime(.25, actx.currentTime + t + .02);
+        g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + t + .22);
+        o.connect(g).connect(actx.destination);
+        o.start(actx.currentTime + t); o.stop(actx.currentTime + t + .25);
+      });
+    } catch {}
+  }
+  function notify(text) {
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Pomodoro', { body: text }); } catch {}
+  }
+
+  /* ---------- Logika timer ---------- */
+  function setMode(m, autostart = false) {
+    mode = m; running = false; doneAll = false;
+    document.body.classList.toggle('clockmode', m === 'clock');
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+    if (m !== 'clock') remaining = totalMs(m);
+    if (autostart && m !== 'clock') start();
+    render();
+  }
+  function start() {
+    if (mode === 'clock') return;
+    if (doneAll) { startPlan(); return; }
+    if (remaining <= 0) remaining = totalMs(mode);
+    endAt = Date.now() + remaining; running = true;
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch {}
+    render();
+  }
+  function pause() { if (!running) return; remaining = Math.max(0, endAt - Date.now()); running = false; render(); }
+  function toggle() { running ? pause() : start(); }
+  function reset() { if (doneAll) { startPlan(false); return; } running = false; remaining = totalMs(mode); render(); }
+  function startPlan(go = true) { cur = 1; setMode('focus'); if (go) start(); }
+  function finishPlan() { setMode('focus'); doneAll = true; remaining = 0; render(); }
+  function advance(counted) {
+    if (mode === 'focus') {
+      if (cur >= cfg.total) { finishPlan(); return; }
+      setMode(cur % cfg.longEvery === 0 ? 'long' : 'short', counted && cfg.auto);
+    } else {
+      cur++;
+      setMode('focus', counted && cfg.auto);
+    }
+  }
+  function complete() {
+    running = false; remaining = 0;
+    beep();
+    const last = mode === 'focus' && cur >= cfg.total;
+    notify(last ? 'Semua sesi selesai. Kerja bagus!' : mode === 'focus' ? 'Sesi fokus selesai. Waktunya istirahat!' : 'Istirahat selesai. Ayo fokus lagi!');
+    advance(true);
+  }
+  function skip() { if (mode === 'clock') return; running = false; advance(false); }
+
+  /* ---------- Render ---------- */
+  let lastKey = '';
+  function persist() {
+    const key = `${mode}|${cur}|${doneAll}|${running}|${running ? endAt : remaining}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    store.set('pomoflip.state', { mode, cur, doneAll, running, endAt, remaining });
+  }
+  function render() {
+    persist();
+    let a, b, c, lab = '';
+    if (mode === 'clock') {
+      const d = new Date(); let h = d.getHours();
+      lab = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+      a = String(h); b = pad(d.getMinutes()); c = pad(d.getSeconds());
+      $('#progress').style.width = '0';
+      document.title = `${a}:${b} · Jam`;
+      $('#statusLine').innerHTML = '<b>Jam</b> · ' + d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+    } else {
+      const ms = running ? Math.max(0, endAt - Date.now()) : remaining;
+      const s = Math.ceil(ms / 1000);
+      a = pad(Math.floor(s / 60)); b = pad(s % 60); c = pad(cur);
+      lab = doneAll ? 'Selesai' : mode === 'focus' ? 'Fokus' : mode === 'short' ? 'Istirahat' : 'Panjang';
+      const pct = 100 * (1 - ms / totalMs(mode));
+      $('#progress').style.width = pct + '%';
+      document.title = `${a}:${b} · ${names[mode]}`;
+      $('#statusLine').innerHTML = doneAll
+        ? `<b>Selesai</b> · ${cfg.total} sesi fokus tuntas · tekan mulai untuk ulang`
+        : `<b>${names[mode]}</b> · sesi ${cur} dari ${cfg.total}` + (running ? '' : ' · jeda');
+      $('#toggleIcon').innerHTML = running ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+      $('#toggle').setAttribute('aria-label', running ? 'Jeda' : 'Mulai');
+    }
+    c1.set(a); c2.set(b); c3.set(c);
+    c1.label(lab);
+    c3.label(mode === 'clock' ? '' : 'dari ' + cfg.total);
+  }
+
+  setInterval(() => {
+    if (mode !== 'clock' && running && endAt - Date.now() <= 0) { complete(); return; }
+    if (mode === 'clock' || running) render();
+  }, 200);
+
+  /* ---------- UI ---------- */
+  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('#toggle').onclick = toggle; $('#reset').onclick = reset; $('#skip').onclick = skip;
+  $('#fs').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  };
+  function soundIcon() {
+    $('#soundIcon').innerHTML = cfg.sound
+      ? '<path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/>'
+      : '<path d="M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.5 2.5zM19 12a7 7 0 0 1-.9 3.4l1.5 1.5A9 9 0 0 0 21 12a9 9 0 0 0-7-8.8v2.1A7 7 0 0 1 19 12zM4.3 3 3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3c-.7.5-1.4.9-2.3 1.2v2.1a9 9 0 0 0 3.7-1.8l2 2 1.3-1.3L4.3 3zM12 4 9.9 6.1 12 8.2z"/>';
+  }
+  $('#soundBtn').onclick = () => { cfg.sound = !cfg.sound; store.set('pomoflip.cfg', cfg); soundIcon(); };
+  soundIcon();
+
+  const dlg = $('#dlg');
+  const presets = {
+    classic: { total: 4, focus: 25, short: 5,  long: 15, longEvery: 4 },
+    deep:    { total: 4, focus: 50, short: 10, long: 30, longEvery: 2 },
+    light:   { total: 4, focus: 15, short: 3,  long: 10, longEvery: 4 }
+  };
+  let p = {};
+  const fmt = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} jam${r ? ' ' + r + ' menit' : ''}` : `${r} menit`; };
+  function paintDlg() {
+    dlg.querySelectorAll('.chips[data-key]').forEach(c =>
+      c.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === p[c.dataset.key])));
+    ['focus', 'short', 'long'].forEach(k => { const i = $('#n_' + k); if (document.activeElement !== i) i.value = p[k]; });
+    $('#sAuto').checked = p.auto;
+    let t = p.total * p.focus;
+    for (let k = 1; k < p.total; k++) t += k % p.longEvery === 0 ? p.long : p.short;
+    $('#sum').textContent = `${p.total} sesi · total sekitar ${fmt(t)} (termasuk istirahat)`;
+  }
+  function openSetup() {
+    p = { total: cfg.total, focus: cfg.focus, short: cfg.short, long: cfg.long, longEvery: cfg.longEvery, auto: cfg.auto };
+    paintDlg(); if (!dlg.open) dlg.showModal();
+  }
+  dlg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.preset) { Object.assign(p, presets[b.dataset.preset]); paintDlg(); }
+    else if (b.dataset.v) { p[b.closest('.chips').dataset.key] = +b.dataset.v; paintDlg(); }
+  });
+  ['focus', 'short', 'long'].forEach(k => $('#n_' + k).addEventListener('input', e => {
+    p[k] = Math.min(180, Math.max(1, parseInt(e.target.value) || 1)); paintDlg();
+  }));
+  $('#sAuto').addEventListener('change', e => { p.auto = e.target.checked; });
+  $('#openSettings').onclick = openSetup;
+  $('#saveSettings').onclick = () => {
+    Object.assign(cfg, p, { setup: true });
+    store.set('pomoflip.cfg', cfg); dlg.close();
+    startPlan(false);
+  };
+  if (!cfg.setup) setTimeout(openSetup, 300);
+
+  addEventListener('keydown', e => {
+    if (dlg.open || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); toggle(); }
+    else if (k === 'r') reset();
+    else if (k === 's') skip();
+    else if (k === 'f') $('#fs').click();
+    else if ('1234'.includes(k) && k) setMode(['focus', 'short', 'long', 'clock'][+k - 1]);
+  });
+
+  /* ---------- Pulihkan keadaan terakhir setelah refresh ---------- */
+  (function restore() {
+    const s = store.get('pomoflip.state', null);
+    if (!s || !names[s.mode]) return;
+    mode = s.mode; cur = Math.min(Math.max(1, s.cur || 1), cfg.total); doneAll = !!s.doneAll;
+    remaining = isFinite(s.remaining) ? s.remaining : totalMs(mode === 'clock' ? 'focus' : mode);
+    document.body.classList.toggle('clockmode', mode === 'clock');
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    if (s.running && mode !== 'clock' && !doneAll) {
+      if (s.endAt > Date.now()) { running = true; endAt = s.endAt; }   // lanjut hitung mundur
+      else { remaining = 0; advance(true); }                           // habis saat halaman tertutup
+    }
+  })();
+
+  /* ---------- Layar kedua: cegah layar mati + sembunyikan UI saat idle ---------- */
+  let wake = null;
+  async function syncWake() {
+    const need = running || mode === 'clock';
+    try {
+      if (need && !wake && 'wakeLock' in navigator && document.visibilityState === 'visible') {
+        wake = await navigator.wakeLock.request('screen');
+        wake.addEventListener('release', () => { wake = null; });
+      } else if (!need && wake) { await wake.release(); wake = null; }
+    } catch {}
+  }
+  setInterval(syncWake, 1000);
+  document.addEventListener('visibilitychange', syncWake);
+
+  let idleT;
+  function wakeUI() {
+    document.body.classList.remove('idle');
+    clearTimeout(idleT);
+    idleT = setTimeout(() => document.body.classList.add('idle'), 4000);
+  }
+  ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, wakeUI, { passive: true }));
+  wakeUI();
+
+  render();
+
+  /* ---------- PWA: service worker (hanya jalan di HTTPS / localhost) ---------- */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
