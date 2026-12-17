@@ -242,16 +242,19 @@
 <footer>
   <div id="statusLine"><b>Fokus</b> · 0 sesi hari ini</div>
   <div>
-    <button id="fs">fullscreen</button> · <button class="themeToggle" id="themeLink">tema</button> · <button id="viewBtn">tampilan</button> · <button id="openSettings">atur sesi</button> · <button id="openAbout">about</button>
+    <button id="fs">fullscreen</button> · <button class="themeToggle" id="themeLink">tema</button> · <button id="viewBtn">tampilan</button> · <button id="flipLink">suara flip</button> · <button id="openSettings">atur sesi</button> · <button id="openAbout">about</button>
   </div>
-  <div class="hint">Spasi mulai/jeda · R reset · S lewati · F fullscreen · T tema · V tampilan · 1–4 ganti mode</div>
+  <div class="hint">Spasi mulai/jeda · R reset · S lewati · F fullscreen · T tema · V tampilan · M suara flip · 1–4 ganti mode</div>
 </footer>
 
 <div class="side">
   <button id="themeBtn" class="themeToggle" title="Tema terang/gelap (T)" aria-label="Ganti tema">
     <svg viewBox="0 0 24 24" id="themeIcon"></svg>
   </button>
-  <button id="soundBtn" title="Suara on/off" aria-label="Suara">
+  <button id="flipBtn" title="Suara flip kartu on/off (M)" aria-label="Suara flip kartu">
+    <svg viewBox="0 0 24 24"><path d="M4 5h16v6H4zm0 8h16v6H4z" opacity=".95"/><path d="M4 11.4h16v1.2H4z" fill="#000" opacity=".55"/></svg>
+  </button>
+  <button id="soundBtn" title="Suara alarm on/off" aria-label="Suara alarm">
     <svg viewBox="0 0 24 24" id="soundIcon"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
   </button>
 </div>
@@ -293,7 +296,7 @@
 
 <dialog id="about">
   <div class="a-name">Pomodoro Flip</div>
-  <div class="a-ver">Versi 1.5</div>
+  <div class="a-ver">Versi 1.6</div>
   <p class="a-desc">Timer pomodoro bergaya flip clock, dibuat untuk menemani fokus di layar kedua. Bekerja offline dan menyimpan kemajuan sesi saat halaman dimuat ulang.</p>
   <div class="a-keys">
     <kbd>Spasi</kbd><span>Mulai / jeda</span>
@@ -302,6 +305,7 @@
     <kbd>F</kbd><span>Fullscreen</span>
     <kbd>T</kbd><span>Tema terang / gelap</span>
     <kbd>V</kbd><span>Tampilan klasik / 3D</span>
+    <kbd>M</kbd><span>Suara flip kartu on / off</span>
     <kbd>1–4</kbd><span>Ganti mode</span>
   </div>
   <div class="a-dev">Developed by<br><a href="https://sonade.web.id" target="_blank" rel="noopener" aria-label="Sonade"><img class="logo logo-dark" src="images/sonade-white.png" alt="Sonade"><img class="logo logo-light" src="images/sonade-peach.png" alt="Sonade"></a></div>
@@ -318,6 +322,8 @@
   };
 
   /* ---------- Flip card ---------- */
+  let clackQ = 0;
+  function queueClack() { if (clackQ) return; clackQ = setTimeout(() => { clackQ = 0; clack(); }, 0); }   // beberapa kartu sekaligus = satu bunyi
   class Flip {
     constructor(el) {
       this.el = el; this.v = null; this.busy = false; this.t = null;
@@ -350,6 +356,7 @@
       this.dk.textContent = v;      // daun belakang (baru)
       void this.el.offsetWidth;
       this.el.classList.add('tick');
+      queueClack();
       this.busy = true;
       this.t = setTimeout(() => this.finish(), 560);
     }
@@ -359,7 +366,7 @@
   const c1 = new Flip($('#c1')), c2 = new Flip($('#c2')), c3 = new Flip($('#c3'));
 
   /* ---------- State ---------- */
-  const defaults = { total: 4, focus: 25, short: 5, long: 15, longEvery: 4, auto: false, sound: true, setup: false, theme: 'dark', view: 'classic' };
+  const defaults = { total: 4, focus: 25, short: 5, long: 15, longEvery: 4, auto: false, sound: true, flipSnd: true, setup: false, theme: 'dark', view: 'classic' };
   const cfg = Object.assign({}, defaults, store.get('pomoflip.cfg', {}));
   let cur = 1;                         // sesi fokus ke-berapa sekarang
   let doneAll = false;                 // semua sesi selesai
@@ -384,6 +391,33 @@
         o.connect(g).connect(actx.destination);
         o.start(actx.currentTime + t); o.stop(actx.currentTime + t + .25);
       });
+    } catch {}
+  }
+  /* klik "klak" saat kartu membalik (noise pendek + ketukan rendah saat mendarat) */
+  let noiseBuf;
+  function clack() {
+    if (!cfg.flipSnd || document.hidden) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') { actx.resume(); if (actx.state !== 'running') return; }
+      const t0 = actx.currentTime;
+      if (!noiseBuf) {
+        noiseBuf = actx.createBuffer(1, actx.sampleRate * .06, actx.sampleRate);
+        const ch = noiseBuf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2);
+      }
+      const hit = (t, f, vol, len) => {
+        const n = actx.createBufferSource(); n.buffer = noiseBuf;
+        const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
+        const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+        n.connect(bp).connect(g).connect(actx.destination); n.start(t); n.stop(t + len);
+      };
+      hit(t0 + .12, 2200, .35, .035);    // kartu mulai jatuh
+      hit(t0 + .27, 1100, .55, .05);     // kartu mendarat
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(140, t0 + .27); o.frequency.exponentialRampToValueAtTime(70, t0 + .34);
+      g.gain.setValueAtTime(.25, t0 + .27); g.gain.exponentialRampToValueAtTime(.001, t0 + .35);
+      o.connect(g).connect(actx.destination); o.start(t0 + .27); o.stop(t0 + .36);
     } catch {}
   }
   function notify(text) {
@@ -492,6 +526,13 @@
   }
   $('#soundBtn').onclick = () => { cfg.sound = !cfg.sound; store.set('pomoflip.cfg', cfg); soundIcon(); };
   soundIcon();
+  function flipUI() {
+    $('#flipBtn').style.opacity = cfg.flipSnd ? '' : '.35';
+    $('#flipLink').textContent = cfg.flipSnd ? 'suara flip: on' : 'suara flip: off';
+  }
+  function toggleFlip() { cfg.flipSnd = !cfg.flipSnd; store.set('pomoflip.cfg', cfg); flipUI(); if (cfg.flipSnd) clack(); }
+  $('#flipBtn').onclick = toggleFlip; $('#flipLink').onclick = toggleFlip;
+  flipUI();
 
   const dlg = $('#dlg');
   const presets = {
@@ -543,6 +584,7 @@
     else if (k === 's') skip();
     else if (k === 'f') $('#fs').click();
     else if (k === 't') toggleTheme();
+    else if (k === 'm') toggleFlip();
     else if (k === 'v') setView(cfg.view === '3d' ? 'classic' : '3d');
     else if ('1234'.includes(k) && k) setMode(['focus', 'short', 'long', 'clock'][+k - 1]);
   });
