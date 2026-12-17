@@ -1,5 +1,5 @@
 // Ubah VERSION setiap kali index.html diperbarui agar cache lama diganti.
-const VERSION = 'pomoflip-v2';
+const VERSION = 'pomoflip-v3';
 const ASSETS = [
   './',
   'index.html',

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pomodoro Flip</title>
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#111111" id="metaTheme">
+<script>try{var t=(JSON.parse(localStorage.getItem('pomoflip.cfg'))||{}).theme;if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -142,6 +143,33 @@
     .clock { flex-direction: column; align-items: center; }
     .side { display: none; }
   }
+
+  /* ===== Tema terang ===== */
+  :root { color-scheme: dark; }
+  html[data-theme=light] { color-scheme: light; --bg: #e4e4e4; --card-top: #f5f5f5; --card-bottom: #ececec; --digit: #2a2a2a; --muted: #7a7a7a; }
+  html[data-theme=light] .progress { background: #333; }
+  html[data-theme=light] .brand { color: #222; }
+  html[data-theme=light] .tabs button:hover { color: #222; }
+  html[data-theme=light] .tabs button.active { color: #111; background: #d2d2d2; }
+  html[data-theme=light] .top, html[data-theme=light] .front { background: linear-gradient(#fbfbfb, var(--card-top)); }
+  html[data-theme=light] .bottom, html[data-theme=light] .back { background: linear-gradient(var(--card-bottom), #e6e6e6); }
+  html[data-theme=light] .card { filter: drop-shadow(0 calc(var(--h) * .04) calc(var(--h) * .06) rgba(0,0,0,.22)); }
+  html[data-theme=light] .card::after { background: #b8b8b8; box-shadow: 0 1px 0 rgba(255,255,255,.85); }
+  html[data-theme=light] .label { color: #8c8c8c; }
+  html[data-theme=light] .ctl, html[data-theme=light] .side button { color: #222; border-color: #444; }
+  html[data-theme=light] .ctl:hover, html[data-theme=light] .side button:hover { background: rgba(0,0,0,.07); }
+  html[data-theme=light] footer, html[data-theme=light] footer a, html[data-theme=light] footer button { color: #777; }
+  html[data-theme=light] footer b { color: #222; }
+  html[data-theme=light] footer a:hover, html[data-theme=light] footer button:hover { color: #111; }
+  html[data-theme=light] dialog { background: #fff; color: #222; border-color: #d0d0d0; }
+  html[data-theme=light] dialog::backdrop { background: rgba(0,0,0,.35); }
+  html[data-theme=light] dialog h2 { color: #111; }
+  html[data-theme=light] dialog input[type=number] { background: #f3f3f3; color: #222; border-color: #cfcfcf; }
+  html[data-theme=light] .fl, html[data-theme=light] .sum { color: #777; }
+  html[data-theme=light] .chips button { background: #f3f3f3; color: #333; border-color: #d0d0d0; }
+  html[data-theme=light] .chips button:hover { border-color: #888; }
+  html[data-theme=light] .chips button.on { background: #222; color: #fff; border-color: #222; }
+  html[data-theme=light] dialog .row-end button { background: #222; color: #fff; }
 </style>
 </head>
 <body>
@@ -178,12 +206,15 @@
 <footer>
   <div id="statusLine"><b>Fokus</b> · 0 sesi hari ini</div>
   <div>
-    <button id="fs">fullscreen</button> · <button id="openSettings">atur sesi</button>
+    <button id="fs">fullscreen</button> · <button class="themeToggle" id="themeLink">tema</button> · <button id="openSettings">atur sesi</button>
   </div>
-  <div class="hint">Spasi mulai/jeda · R reset · S lewati · F fullscreen · 1–4 ganti mode</div>
+  <div class="hint">Spasi mulai/jeda · R reset · S lewati · F fullscreen · T tema · 1–4 ganti mode</div>
 </footer>
 
 <div class="side">
+  <button id="themeBtn" class="themeToggle" title="Tema terang/gelap (T)" aria-label="Ganti tema">
+    <svg viewBox="0 0 24 24" id="themeIcon"></svg>
+  </button>
   <button id="soundBtn" title="Suara on/off" aria-label="Suara">
     <svg viewBox="0 0 24 24" id="soundIcon"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
   </button>
@@ -275,7 +306,7 @@
   const c1 = new Flip($('#c1')), c2 = new Flip($('#c2')), c3 = new Flip($('#c3'));
 
   /* ---------- State ---------- */
-  const defaults = { total: 4, focus: 25, short: 5, long: 15, longEvery: 4, auto: false, sound: true, setup: false };
+  const defaults = { total: 4, focus: 25, short: 5, long: 15, longEvery: 4, auto: false, sound: true, setup: false, theme: 'dark' };
   const cfg = Object.assign({}, defaults, store.get('pomoflip.cfg', {}));
   let cur = 1;                         // sesi fokus ke-berapa sekarang
   let doneAll = false;                 // semua sesi selesai
@@ -448,8 +479,22 @@
     else if (k === 'r') reset();
     else if (k === 's') skip();
     else if (k === 'f') $('#fs').click();
+    else if (k === 't') toggleTheme();
     else if ('1234'.includes(k) && k) setMode(['focus', 'short', 'long', 'clock'][+k - 1]);
   });
+
+  /* ---------- Tema terang / gelap ---------- */
+  const SUN = '<circle cx="12" cy="12" r="4.5"/><path d="M11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zM16.3 17.7l1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/>';
+  const MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  function applyTheme() {
+    const t = cfg.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    $('#themeIcon').innerHTML = t === 'dark' ? SUN : MOON;      // ikon = tema tujuan
+    $('#metaTheme').setAttribute('content', t === 'dark' ? '#111111' : '#e4e4e4');
+  }
+  function toggleTheme() { cfg.theme = cfg.theme === 'light' ? 'dark' : 'light'; store.set('pomoflip.cfg', cfg); applyTheme(); }
+  document.querySelectorAll('.themeToggle').forEach(b => b.addEventListener('click', toggleTheme));
+  applyTheme();
 
   /* ---------- Pulihkan keadaan terakhir setelah refresh ---------- */
   (function restore() {
