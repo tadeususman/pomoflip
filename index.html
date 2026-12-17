@@ -111,6 +111,9 @@
   footer a, footer button { color: #8a8a8a; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: none; }
   footer a:hover, footer button:hover { color: #ddd; }
   .hint { opacity: .6; font-size: 11px; }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; }
+  .links button { padding: 0 8px; }
+  .links button + button::before { content: '·'; margin-left: -8px; margin-right: 8px; color: #8a8a8a; pointer-events: none; }
 
   /* tombol ikon samping */
   .side { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 14px; }
@@ -143,6 +146,11 @@
     .clock { flex-direction: column; align-items: center; }
     .side { display: none; }
     .card .label { display: none; }   /* status mode sudah tampil di footer */
+    .hint { display: none; }          /* pintasan keyboard tidak relevan di HP */
+    footer { padding: 0 14px 10px; line-height: 1.6; }
+    .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6px; max-width: 360px; margin: 2px auto 0; }
+    .links button { padding: 3px 4px; border-radius: 8px; white-space: nowrap; }
+    .links button + button::before { content: none; }
   }
 
   /* ===== Tampilan 3D ===== */
@@ -241,9 +249,9 @@
 
 <footer>
   <div id="statusLine"><b>Fokus</b> · 0 sesi hari ini</div>
-  <div>
-    <button id="fs">fullscreen</button> · <button class="themeToggle" id="themeLink">tema</button> · <button id="viewBtn">tampilan</button> · <button id="flipLink">suara flip</button> · <button id="openSettings">atur sesi</button> · <button id="openAbout">about</button>
-  </div>
+  <nav class="links">
+    <button id="fs">fullscreen</button><button class="themeToggle" id="themeLink">tema</button><button id="viewBtn">tampilan</button><button id="flipLink">suara flip</button><button id="openSettings">atur sesi</button><button id="openAbout">about</button>
+  </nav>
   <div class="hint">Spasi mulai/jeda · R reset · S lewati · F fullscreen · T tema · V tampilan · M suara flip · 1–4 ganti mode</div>
 </footer>
 
@@ -296,7 +304,7 @@
 
 <dialog id="about">
   <div class="a-name">Pomodoro Flip</div>
-  <div class="a-ver">Versi 1.7</div>
+  <div class="a-ver">Versi 1.8</div>
   <p class="a-desc">Timer pomodoro bergaya flip clock, dibuat untuk menemani fokus di layar kedua. Bekerja offline dan menyimpan kemajuan sesi saat halaman dimuat ulang.</p>
   <div class="a-keys">
     <kbd>Spasi</kbd><span>Mulai / jeda</span>
