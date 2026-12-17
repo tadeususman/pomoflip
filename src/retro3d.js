@@ -347,7 +347,8 @@ async function create(container, opts = {}) {
     renderer.setSize(w, h, false); camera.aspect = w / h;
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), asp = camera.aspect;
     let d, ly;
-    if (!p) { d = Math.max(3.2 / t, 3.55 / (t * asp)); ly = -0.3; }
+    if (!p && h < 480) { d = Math.max(3.85 / t, 3.9 / (t * asp)); ly = -0.1; }   // layar pendek (HP landscape): sisakan ruang untuk tab & footer
+    else if (!p) { d = Math.max(3.2 / t, 3.55 / (t * asp)); ly = -0.3; }
     else {
       const visH = 6.9 / 0.585;                       // jam mengisi ±56% tinggi layar
       d = Math.max((visH / 2) / t, 2.5 / (t * asp)); ly = -0.072 * (2 * d * t);   // naikkan: sisakan ruang untuk tombol di bawah

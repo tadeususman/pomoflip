@@ -153,6 +153,22 @@
     .links button + button::before { content: none; }
   }
 
+  /* ===== HP landscape (layar pendek): kontrol pindah ke kanan, header & footer diringkas ===== */
+  @media (orientation: landscape) and (max-height: 520px) {
+    :root { --bh: min(50vh, 22vw); }
+    header { padding-top: 8px; }
+    .brand { display: none; }
+    .tabs { margin-top: 0; }
+    .controls { left: auto; right: max(22px, env(safe-area-inset-right)); bottom: auto; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 12px; }
+    .ctl { width: 42px; height: 42px; }
+    .ctl.main { width: 54px; height: 54px; }
+    .side { left: max(14px, env(safe-area-inset-left)); gap: 10px; }
+    footer { padding-bottom: 6px; line-height: 1.5; }
+    #statusLine { margin-bottom: 1px; }
+    .hint { display: none; }
+    .links button { padding: 2px 8px; }
+  }
+
   /* ===== Tampilan 3D ===== */
   #stage3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
   body.view3d #stage3d { display: block; }
@@ -304,7 +320,7 @@
 
 <dialog id="about">
   <div class="a-name">Pomodoro Flip</div>
-  <div class="a-ver">Versi 1.8</div>
+  <div class="a-ver">Versi 1.9</div>
   <p class="a-desc">Timer pomodoro bergaya flip clock, dibuat untuk menemani fokus di layar kedua. Bekerja offline dan menyimpan kemajuan sesi saat halaman dimuat ulang.</p>
   <div class="a-keys">
     <kbd>Spasi</kbd><span>Mulai / jeda</span>
