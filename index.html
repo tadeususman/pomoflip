@@ -144,6 +144,19 @@
     .side { display: none; }
   }
 
+  /* ===== About ===== */
+  #about { text-align: center; padding: 28px 26px 22px; }
+  #about .a-name { font-family: var(--font); font-weight: 700; font-size: 26px; letter-spacing: .02em; color: inherit; }
+  #about .a-ver { font-size: 12px; color: #8a8a8a; margin-top: 2px; }
+  #about .a-desc { font-size: 13px; line-height: 1.6; margin: 16px 0 14px; color: #a8a8a8; }
+  #about .a-keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; text-align: left; font-size: 12px; color: #a8a8a8; margin: 0 auto 18px; width: max-content; max-width: 100%; }
+  #about kbd { font: inherit; font-size: 11px; border: 1px solid #3a3a3a; border-radius: 5px; padding: 1px 7px; color: #ddd; background: #111; justify-self: start; }
+  #about .a-dev { border-top: 1px solid #2c2c2c; padding-top: 16px; font-size: 12px; color: #8a8a8a; }
+  #about .a-dev a { display: inline-block; margin-top: 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; letter-spacing: .01em; color: #ececec; text-decoration: none; outline: none; }
+  #about .a-dev a:focus-visible { outline: 2px solid #888; outline-offset: 4px; border-radius: 4px; }
+  #about .a-dev a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  #about .row-end { justify-content: center; margin-top: 18px; }
+
   /* ===== Tema terang ===== */
   :root { color-scheme: dark; }
   html[data-theme=light] { color-scheme: light; --bg: #e4e4e4; --card-top: #f5f5f5; --card-bottom: #ececec; --digit: #2a2a2a; --muted: #7a7a7a; }
@@ -169,6 +182,10 @@
   html[data-theme=light] .chips button { background: #f3f3f3; color: #333; border-color: #d0d0d0; }
   html[data-theme=light] .chips button:hover { border-color: #888; }
   html[data-theme=light] .chips button.on { background: #222; color: #fff; border-color: #222; }
+  html[data-theme=light] #about .a-desc, html[data-theme=light] #about .a-keys { color: #666; }
+  html[data-theme=light] #about kbd { background: #f3f3f3; color: #333; border-color: #d0d0d0; }
+  html[data-theme=light] #about .a-dev { border-color: #e2e2e2; color: #888; }
+  html[data-theme=light] #about .a-dev a { color: #1a1a1a; }
   html[data-theme=light] dialog .row-end button { background: #222; color: #fff; }
 </style>
 </head>
@@ -206,7 +223,7 @@
 <footer>
   <div id="statusLine"><b>Fokus</b> · 0 sesi hari ini</div>
   <div>
-    <button id="fs">fullscreen</button> · <button class="themeToggle" id="themeLink">tema</button> · <button id="openSettings">atur sesi</button>
+    <button id="fs">fullscreen</button> · <button class="themeToggle" id="themeLink">tema</button> · <button id="openSettings">atur sesi</button> · <button id="openAbout">about</button>
   </div>
   <div class="hint">Spasi mulai/jeda · R reset · S lewati · F fullscreen · T tema · 1–4 ganti mode</div>
 </footer>
@@ -253,6 +270,22 @@
   <label>Lanjut otomatis ke sesi berikutnya <input type="checkbox" id="sAuto"></label>
   <div class="sum" id="sum"></div>
   <div class="row-end"><button id="saveSettings">Mulai</button></div>
+</dialog>
+
+<dialog id="about">
+  <div class="a-name">Pomodoro Flip</div>
+  <div class="a-ver">Versi 1.0</div>
+  <p class="a-desc">Timer pomodoro bergaya flip clock, dibuat untuk menemani fokus di layar kedua. Bekerja offline dan menyimpan kemajuan sesi saat halaman dimuat ulang.</p>
+  <div class="a-keys">
+    <kbd>Spasi</kbd><span>Mulai / jeda</span>
+    <kbd>R</kbd><span>Reset</span>
+    <kbd>S</kbd><span>Lewati</span>
+    <kbd>F</kbd><span>Fullscreen</span>
+    <kbd>T</kbd><span>Tema terang / gelap</span>
+    <kbd>1–4</kbd><span>Ganti mode</span>
+  </div>
+  <div class="a-dev">Developed by<br><a href="https://sonade.web.id" target="_blank" rel="noopener">Sonade</a></div>
+  <div class="row-end"><button id="closeAbout" autofocus>Tutup</button></div>
 </dialog>
 
 <script>
@@ -465,6 +498,10 @@
   }));
   $('#sAuto').addEventListener('change', e => { p.auto = e.target.checked; });
   $('#openSettings').onclick = openSetup;
+  const aboutDlg = $('#about');
+  $('#openAbout').onclick = () => aboutDlg.showModal();
+  $('#closeAbout').onclick = () => aboutDlg.close();
+  aboutDlg.addEventListener('click', e => { if (e.target === aboutDlg) aboutDlg.close(); });
   $('#saveSettings').onclick = () => {
     Object.assign(cfg, p, { setup: true });
     store.set('pomoflip.cfg', cfg); dlg.close();
@@ -473,7 +510,7 @@
   if (!cfg.setup) setTimeout(openSetup, 300);
 
   addEventListener('keydown', e => {
-    if (dlg.open || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
+    if (dlg.open || aboutDlg.open || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
     const k = e.key.toLowerCase();
     if (k === ' ') { e.preventDefault(); toggle(); }
     else if (k === 'r') reset();
