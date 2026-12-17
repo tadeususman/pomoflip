@@ -242,7 +242,7 @@ async function create(container, opts = {}) {
     if (clock) { root.remove(clock); disposeTree(clock); }
     cache.forEach(v => { v.top.dispose(); v.bottom.dispose(); v.flip.dispose(); }); cache = new Map();
     L = layoutFor(p); const token = ++build;
-    clock = new THREE.Group(); clock.position.set(p ? -0.17 : -0.15, p ? 0 : -0.05, 0); root.add(clock);
+    clock = new THREE.Group(); clock.position.set(p ? 0 : -0.15, p ? 0 : -0.05, 0); root.add(clock);
     const { W, H } = L;
 
     const body = new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.5, metalness: 0.12, envMapIntensity: 1.0 });
