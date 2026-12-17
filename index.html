@@ -153,6 +153,11 @@
   #about kbd { font: inherit; font-size: 11px; border: 1px solid #3a3a3a; border-radius: 5px; padding: 1px 7px; color: #ddd; background: #111; justify-self: start; }
   #about .a-dev { border-top: 1px solid #2c2c2c; padding-top: 16px; font-size: 12px; color: #8a8a8a; }
   #about .a-dev a { display: inline-block; margin-top: 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; letter-spacing: .01em; color: #ececec; text-decoration: none; outline: none; }
+  #about .logo { display: block; height: 30px; width: auto; margin: 6px auto 0; }
+  #about .logo-light { display: none; }
+  html[data-theme=light] #about .logo-dark { display: none; }
+  html[data-theme=light] #about .logo-light { display: block; }
+  #about .a-dev a:hover .logo { opacity: .85; }
   #about .a-dev a:focus-visible { outline: 2px solid #888; outline-offset: 4px; border-radius: 4px; }
   #about .a-dev a:hover { text-decoration: underline; text-underline-offset: 4px; }
   #about .row-end { justify-content: center; margin-top: 18px; }
@@ -284,7 +289,7 @@
     <kbd>T</kbd><span>Tema terang / gelap</span>
     <kbd>1–4</kbd><span>Ganti mode</span>
   </div>
-  <div class="a-dev">Developed by<br><a href="https://sonade.web.id" target="_blank" rel="noopener">Sonade</a></div>
+  <div class="a-dev">Developed by<br><a href="https://sonade.web.id" target="_blank" rel="noopener" aria-label="Sonade"><img class="logo logo-dark" src="images/sonade-white.png" alt="Sonade"><img class="logo logo-light" src="images/sonade-peach.png" alt="Sonade"></a></div>
   <div class="row-end"><button id="closeAbout" autofocus>Tutup</button></div>
 </dialog>
 

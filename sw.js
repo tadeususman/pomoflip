@@ -1,5 +1,5 @@
 // Ubah VERSION setiap kali index.html diperbarui agar cache lama diganti.
-const VERSION = 'pomoflip-v4';
+const VERSION = 'pomoflip-v5';
 const ASSETS = [
   './',
   'index.html',
@@ -8,7 +8,9 @@ const ASSETS = [
   'fonts/oswald-latin-700-normal.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
-  'icons/maskable-512.png'
+  'icons/maskable-512.png',
+  'images/sonade-white.png',
+  'images/sonade-peach.png'
 ];
 
 self.addEventListener('install', e => {
