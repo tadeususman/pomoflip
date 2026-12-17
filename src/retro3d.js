@@ -267,8 +267,7 @@ async function create(container, opts = {}) {
     const knobSide = new THREE.MeshStandardMaterial({ color: 0xffffff, map: stripe, bumpMap: stripe, bumpScale: 1.2, roughness: 0.5, metalness: 0.2 });
     const kr = p ? 0.55 : 0.76;
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(kr, kr, 0.34, 96, 1), [knobSide, dark, dark]);
-    knob.rotation.z = Math.PI / 2; knob.position.set(W / 2 + 0.12, p ? -0.6 : -0.165, -0.15); clock.add(knob);
-    if (p) { const k2 = knob.clone(); k2.position.x = -(W / 2 + 0.12); clock.add(k2); }   // portrait: knob kiri-kanan agar simetris
+    knob.rotation.z = Math.PI / 2; knob.position.set(W / 2 + 0.12, p ? -0.6 : -0.165, -0.15); if (!p) clock.add(knob);   // portrait: tanpa knob agar simetris
 
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(L.WIN_W + 0.5, L.WIN_H + 0.5), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.9 }));
     wall.position.set(L.WIN_CX, L.WIN_CY, Z0 + 0.004); clock.add(wall);
